@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nexus – Built for Gouri Bhaban</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f5fa;--card:#fff;--tx:#1b1f2a;--mut:#6b7280;--pri:#4f46e5;--ok:#15803d;--bad:#b91c1c;--bd:#e3e5ec;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10141f;--card:#1a2030;--tx:#e8eaf2;--mut:#9aa3b5;--pri:#818cf8;--ok:#4ade80;--bad:#f87171;--bd:#2b3347;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10141f;--card:#1a2030;--tx:#e8eaf2;--mut:#9aa3b5;--pri:#818cf8;--ok:#4ade80;--bad:#f87171;--bd:#2b3347;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background-image:radial-gradient(circle at 15% -10%,rgba(99,102,241,.25),transparent 45%),radial-gradient(circle at 100% 0,rgba(6,182,212,.2),transparent 40%);background-attachment:fixed}
+#app{max-width:560px;margin:0 auto;padding:14px}
+h1{font-size:26px;margin:6px 0 0;letter-spacing:.3em;font-weight:800;background:linear-gradient(90deg,#6366f1,#06b6d4);-webkit-background-clip:text;background-clip:text;color:transparent}
+header{margin-bottom:14px}header small{letter-spacing:.18em;text-transform:uppercase;font-size:11px}
+h3{margin:0 0 8px;font-size:15px}
+.mut,small{color:var(--mut)}small{display:block}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat,.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 0 0 1px rgba(99,102,241,.14),0 8px 22px -10px rgba(6,182,212,.45)}
+.stat{padding:10px}.stat b{font-size:16px;display:block}.stat.ok b,.in{color:var(--ok)}.stat.bad b,.out{color:var(--bad)}
+#tabs,.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#tabs button,.seg button{flex:1 1 30%;padding:10px 2px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:13px inherit}
+#tabs button.on,.seg button.on,button.pri{background:linear-gradient(90deg,#6366f1,#06b6d4);border-color:transparent;color:#fff}
+.card{padding:12px;margin-bottom:12px}
+label{display:block;margin-bottom:8px;font-size:13px;color:var(--mut)}
+input,textarea,select{width:100%;padding:10px;margin-top:3px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:16px inherit}
+button.pri{width:100%;padding:12px;border:0;border-radius:10px;font:600 15px inherit;margin-bottom:12px}
+.card button.pri{margin:4px 0 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--bd)}
+#lst>.row{background:var(--card);padding:10px 12px;border:1px solid var(--bd);border-radius:10px;margin-bottom:6px}
+.amt{white-space:nowrap;margin-left:auto}.del{border:1px solid var(--bd);background:none;color:var(--bad);border-radius:8px;padding:6px 9px}
+#msg:not(:empty){background:#fef3c7;color:#78350f;padding:10px;border-radius:10px;margin-bottom:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#who{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.sm{padding:6px 10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;font:13px inherit;margin-left:6px}
+.sug{border:1px solid var(--bd);border-radius:8px;background:var(--card);max-height:210px;overflow:auto;margin-top:3px}.sug div{padding:10px;border-bottom:1px solid var(--bd);color:var(--tx);font-size:14px}.sug div:last-child{border:0}
+footer{text-align:center;color:var(--mut);font-size:12px;letter-spacing:.06em;margin:20px 0 6px}
+</style>
+</head>
+<body>
+<div id="app">
+<header><h1>NEXUS</h1><small>Built for Gouri Bhaban</small></header>
+<div id="msg"></div>
+<div id="gate"><p class="mut">Loading…</p></div>
+<div id="main" hidden>
+<div id="who"></div>
+<div id="stats"></div>
+<div id="tabs"></div>
+<div id="view"></div>
+</div>
+<datalist id="fn"></datalist>
+<footer>Application developed by Abhijit Bhattacharjee</footer>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged,setPersistence,browserSessionPersistence} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,doc,addDoc,setDoc,deleteDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+// STEP: paste your own firebaseConfig from the Firebase console here
+const firebaseConfig={apiKey:"AIzaSyCXQCyFfC8BqxPPgrjvLHhC_ckbvbjaf6g",authDomain:"gouri-bhaban.firebaseapp.com",projectId:"gouri-bhaban",appId:"1:849814684472:web:e94dec4ae6415253ba37cd"};
+const EMAIL={owner:'owner@gouribhaban.app',secretary:'secretary@gouribhaban.app',addsec:'addsecretary@gouribhaban.app',cashier:'cashier@gouribhaban.app'};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
+const db={collection:c=>({add:d=>addDoc(collection(fs,c),d),doc:id=>({delete:()=>deleteDoc(doc(fs,c,id)),set:d=>setDoc(doc(fs,c,id),d)}),onSnapshot:(n,e)=>onSnapshot(collection(fs,c),n,e)})};
+const $=s=>document.querySelector(s);
+const rs=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+const R=n=>'Rs. '+Number(n||0).toLocaleString('en-IN');
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const sum=a=>a.reduce((s,x)=>s+(+x.amount||0),0);
+const srt=a=>[...a].sort((x,y)=>(y.date||'').localeCompare(x.date||'')||(y.ts||0)-(x.ts||0));
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+const note=t=>{$('#msg').textContent=t||''};
+let pay=[],exp=[],fund=[],flats=[],ob=[],staff={},canWrite=false,isOwn=false,me=null,adm=false,unsubs=[];
+const TITLES=[['owner','President (Owner)','Mr. Abhijit Bhattacharjee'],['secretary','Secretary','Mr. Probir Kumar Deb'],['addsec','Add. Secretary','Mr. Prashanta Kanjilal'],['cashier','Cashier','Mr. Soumen Das']];
+const st={tab:'pay',fk:'in',sm:today().slice(0,7)};
+
+function renderStats(){
+  const f=st.tab==='fund',a=f?sum(fund.filter(x=>x.kind==='in')):sIn(pay),b=f?sum(fund.filter(x=>x.kind==='out')):sum(exp),bal=f?a-b:closing(lastM()),s=$('#stats');
+  s.replaceChildren();s.style.gridTemplateColumns='';
+  [[f?'Received':'Collected',a,''],[f?'Withdrawn':'Expenses',b,''],[f?'Fund balance':'Balance',bal,bal<0?'bad':'ok']].forEach(([t,v,k])=>{
+    const d=el('div','stat '+k);d.append(el('small','',t),el('b','',rs(v)));s.append(d)});
+}
+function renderTabs(){
+  const t=$('#tabs');t.replaceChildren();
+  [['pay','Collection'],['exp','Expenses'],['open','Opening'],['sum','Summary'],['fund','Emergency']].forEach(([k,n])=>{
+    const b=el('button',st.tab===k?'on':'',n);b.onclick=()=>{st.tab=k;renderView()};t.append(b)});
+}
+function form(fs,btn,fn){
+  const f=el('form','card'),inp={};
+  fs.forEach(([k,label,type,req,val,ex])=>{
+    const l=el('label','',label),i=el('input');i.type=type||'text';i.required=req!==false;
+    if(type==='number'){i.step='any';i.min='1';i.inputMode='decimal'}
+    if(val)i.value=val;inp[k]=i;l.append(i);if(ex)ex(i,inp,l);f.append(l)});
+  const b=el('button','pri',btn);b.type='submit';f.append(b);
+  f.onsubmit=async e=>{
+    e.preventDefault();b.disabled=true;note('');
+    try{await fn(Object.fromEntries(Object.entries(inp).map(([k,i])=>[k,i.value.trim()])));
+      f.reset();if(inp.date)inp.date.value=today();if(inp.month)inp.month.value=today().slice(0,7)}
+    catch(x){note('Could not save: '+(x.message||x.code||'error'))}
+    b.disabled=false};
+  return f;
+}
+const add=(c,d)=>db.collection(c).add({...d,ts:Date.now()});
+const DT=['date','Date','date',true,today()];
+
+const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const monthName=m=>{const [y,n]=String(m||'').split('-').map(Number);return n?MN[n-1]+' '+y:''};
+const ym=d=>String(d||'').slice(0,7);
+const fm=p=>p.month||ym(p.date);
+const pen=p=>(p.date&&p.date>fm(p)+'-15')?100:0;
+const inc=p=>(+p.amount||0)+pen(p);
+const sIn=a=>a.reduce((s,x)=>s+inc(x),0);
+const sPen=a=>a.reduce((s,x)=>s+pen(x),0);
+const prevM=m=>{let [y,n]=m.split('-').map(Number);n--;if(!n){n=12;y--}return y+'-'+String(n).padStart(2,'0')};
+const byM=(a,m)=>a.filter(x=>ym(x.date)===m);
+const firstM=()=>[...pay,...exp].map(x=>ym(x.date)).concat(ob.map(x=>x.month)).filter(Boolean).sort()[0]||'';
+function opening(m){
+  const o=ob.find(x=>x.month===m);if(o)return +o.amount||0;
+  const f=firstM();if(!f||m<=f)return 0;
+  const p=prevM(m);return opening(p)+sIn(byM(pay,p))-sum(byM(exp,p));
+}
+const closing=m=>opening(m)+sIn(byM(pay,m))-sum(byM(exp,m));
+const lastM=()=>[...pay,...exp].map(x=>ym(x.date)).concat([today().slice(0,7)]).sort().pop();
+const lateNow=m=>today()>m+'-15';
+const dueText=m=>lateNow(m)?monthName(m)+' + Rs. 100 penalty':monthName(m)+' (penalty after the 15th)';
+const dueList=m=>flats.filter(x=>!pay.some(p=>fm(p)===m&&(p.flat?String(p.flat)===String(x.flat):p.name===x.name)))
+  .sort((a,b)=>String(a.flat).localeCompare(String(b.flat),undefined,{numeric:true}));
+
+function sug(i,inp,l,fill){
+  i.autocomplete='off';
+  const box=el('div','sug');box.hidden=true;l.append(box);
+  const show=()=>{
+    const q=i.value.trim().toLowerCase();
+    const m=flats.filter(x=>!q||String(x.name).toLowerCase().includes(q)||String(x.flat).toLowerCase().includes(q))
+      .sort((a,b)=>String(a.name).localeCompare(String(b.name))).slice(0,8);
+    box.replaceChildren();
+    m.forEach(x=>{
+      const r=el('div','',x.name+' · Flat '+x.flat);
+      r.onmousedown=e=>{e.preventDefault();i.value=x.name;if(fill&&inp.flat)inp.flat.value=x.flat;box.hidden=true};
+      box.append(r)});
+    box.hidden=!m.length;
+  };
+  i.addEventListener('input',()=>{show();
+    if(fill){const m=flats.filter(x=>x.name===i.value.trim());if(m.length===1&&inp.flat)inp.flat.value=m[0].flat}});
+  i.addEventListener('focus',show);
+  i.addEventListener('blur',()=>setTimeout(()=>{box.hidden=true},200));
+}
+
+function renderView(){
+  renderTabs();renderStats();
+  const v=$('#view');v.replaceChildren();
+  const top=el('div'),lst=el('div');lst.id='lst';v.append(top,lst);
+  if(st.tab==='pay'&&canWrite)top.append(form([
+    ['name','Paid by (name)','text',true,'',(i,inp,l)=>sug(i,inp,l,true)],['flat','Flat no.','text',false],
+    ['amount','Maintenance amount (₹)','number'],['month','Maintenance for month','month',true,today().slice(0,7)],
+    ['date','Date received','date',true,today()]],
+    'Add collection',d=>add('payments',{name:d.name,flat:d.flat,amount:+d.amount,month:d.month,date:d.date})));
+  if(st.tab==='exp'&&canWrite)top.append(form([
+    ['purpose','Purpose of expense (e.g. Electricity, Watchman, Cleaning)'],
+    ['amount','Amount (₹)','number'],[...DT],['note','Note (optional)','text',false]],
+    'Add expense',d=>add('expenses',{purpose:d.purpose,amount:+d.amount,date:d.date,note:d.note})));
+  if(st.tab==='open'&&isOwn)top.append(form([
+    ['month','Opening balance for month','month',true,today().slice(0,7)],
+    ['amount','Opening balance (₹)','number'],['note','Note (optional)','text',false]],
+    'Save opening balance',d=>db.collection('opening').doc(d.month).set({month:d.month,amount:+d.amount,note:d.note,ts:Date.now()})));
+  if(st.tab==='sum'){
+    const c=el('div','card'),l=el('label','','Month'),i=el('input');i.type='month';i.value=st.sm;
+    i.onchange=()=>{if(i.value){st.sm=i.value;renderList()}};l.append(i);c.append(l);top.append(c);
+  }
+  if(st.tab==='fund'){
+    top.append(el('h3','','Additional Emergency Fund'));
+    if(canWrite){
+      const sg=el('div','seg');
+      [['in','Money received'],['out','Money withdrawn']].forEach(([k,n])=>{
+        const b=el('button',st.fk===k?'on':'',n);b.onclick=()=>{st.fk=k;renderView()};sg.append(b)});
+      top.append(sg,st.fk==='in'
+        ?form([['name','Given by (name)','text',true,'',(i,inp,l)=>sug(i,inp,l,false)],['reason','Reason for contribution'],['amount','Amount (₹)','number'],[...DT]],
+          'Add contribution',d=>add('fund',{kind:'in',name:d.name,reason:d.reason,amount:+d.amount,date:d.date}))
+        :form([['reason','Emergency / reason for withdrawal'],['amount','Amount (₹)','number'],[...DT],['note','Note (optional)','text',false]],
+          'Record withdrawal',d=>add('fund',{kind:'out',reason:d.reason,amount:+d.amount,date:d.date,note:d.note})));
+    }
+  }
+  renderList();
+}
+function rowEl(title,sub,amt,cls,col,x,can){
+  const r=el('div','row'),m=el('div');m.append(el('b','',title),el('small','',sub));
+  r.append(m,el('b','amt '+cls,amt));
+  if(can===undefined?canWrite:can){
+    const b=el('button','del','✕');
+    b.onclick=async()=>{if(b.dataset.s){try{await db.collection(col).doc(x.id).delete()}catch(e){note('Could not delete')}}else{b.dataset.s=1;b.textContent='Sure?'}};
+    r.append(b)}
+  return r;
+}
+function renderList(){
+  const l=$('#lst');if(!l)return;l.replaceChildren();
+  if(st.tab==='sum')return sumView(l);
+  if(st.tab==='open')return openView(l);
+  const T=st.tab,a=srt(T==='pay'?pay:T==='exp'?exp:fund);
+  if(T==='fund'){const b=el('button','pri','Download Emergency Fund PDF');b.onclick=fundPdf;l.append(b)}
+  if(!a.length)l.append(el('p','mut','No entries yet.'));
+  a.forEach(x=>{
+    if(T==='pay')l.append(rowEl((x.name||'')+(x.flat?' ('+x.flat+')':''),[x.date,'For '+monthName(fm(x))].join(' · ')+(pen(x)?' · late fee +'+rs(100):''),rs(x.amount),'','payments',x));
+    else if(T==='exp')l.append(rowEl(x.purpose||'',[x.date,x.note].filter(Boolean).join(' · '),rs(x.amount),'','expenses',x));
+    else{const i=x.kind==='in';
+      l.append(rowEl(i?(x.name||''):(x.reason||''),[i?'Received: '+(x.reason||''):'Withdrawn',x.date,!i&&x.note].filter(Boolean).join(' · '),(i?'+':'−')+rs(x.amount),i?'in':'out','fund',x))}
+  });
+}
+function openView(l){
+  const cm=today().slice(0,7),man=ob.find(x=>x.month===cm),p=prevM(cm);
+  const c=el('div','card');c.append(el('h3','','Opening balance · '+monthName(cm)));
+  const row=(n,v,b)=>{const r=el('div','row');r.append(el('span','',n),el(b?'b':'span','amt',rs(v)));c.append(r)};
+  if(man){row('Entered manually',opening(cm),true)}
+  else{
+    row('Opening of '+monthName(p),opening(p));
+    row('+ Collected (with penalty)',sIn(byM(pay,p)));
+    row('− Expenses',sum(byM(exp,p)));
+    row('Balance carried forward',closing(p),true);
+  }
+  l.append(c);
+  const hs=[...ob].sort((x,y)=>String(y.month).localeCompare(String(x.month)));
+  if(hs.length)l.append(el('h3','','Opening balances entered'));
+  hs.forEach(x=>l.append(rowEl(monthName(x.month),x.note||'',rs(x.amount),'','opening',x,isOwn)));
+  if(!hs.length)l.append(el('p','mut','Enter the opening balance once (the Owner can do this). After that each month carries forward automatically.'));
+}
+function groups(E){const g={};E.forEach(x=>{const k=(x.purpose||'other').trim().toLowerCase();g[k]=(g[k]||0)+(+x.amount||0)});
+  return Object.entries(g).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k.charAt(0).toUpperCase()+k.slice(1),v])}
+function sumView(l){
+  const m=st.sm,P=byM(pay,m),E=byM(exp,m),o=opening(m),c=sum(P),pn=sPen(P),e=sum(E),g=groups(E);
+  const t=el('div','card');t.append(el('h3','',monthName(m)));
+  [['Opening balance (previous month)',o],['Maintenance collected',c],['Late penalty',pn],['Total available',o+c+pn],['Total expenses',e],['Closing balance',o+c+pn-e]].forEach(([n,v])=>{
+    const r=el('div','row');r.append(el('span','',n),el('b','amt',rs(v)));t.append(r)});
+  const k=el('div','card');k.append(el('h3','','Expenses by purpose'));
+  if(!g.length)k.append(el('p','mut','No expenses in this month.'));
+  g.forEach(([n,v])=>{const r=el('div','row');r.append(el('span','',n),el('b','amt',rs(v)));k.append(r)});
+  l.append(t,k);
+  if(m<=today().slice(0,7)){
+    const D=dueList(m),q=el('div','card');q.append(el('h3','','Not paid for '+monthName(m)+' ('+D.length+')'));
+    if(!D.length)q.append(el('p','mut',flats.length?'Everyone has paid.':'Add flat owners in Manage to see dues.'));
+    D.forEach(x=>{const r=el('div','row'),mm=el('div');mm.append(el('b','',x.name),el('small','','Flat '+x.flat));
+      r.append(mm,el('span','out',dueText(m)));q.append(r)});
+    l.append(q);
+  }
+  const b=el('button','pri','Download PDF');b.onclick=()=>makePdf(m);l.append(b);
+}
+function newPdf(title,sub){
+  if(!window.jspdf){note('PDF library did not load. Check your internet and reopen.');return null}
+  const d=new window.jspdf.jsPDF();d.setFontSize(16);d.text(title,14,16);d.setFontSize(10);d.text(sub,14,22);return d}
+const tbl=(d,y,head,body,foot,col)=>{
+  d.autoTable({startY:y,head:[head],body,foot:foot?[foot]:undefined,headStyles:{fillColor:col},footStyles:{fillColor:[230,230,240],textColor:0}});
+  return d.lastAutoTable.finalY+8};
+async function savePdf(d,prefix){
+  for(let p=1;p<=d.getNumberOfPages();p++){d.setPage(p);d.setFontSize(8);d.text('Application developed by Abhijit Bhattacharjee',14,289)}
+  d.save(prefix+today()+'.pdf');
+}
+async function makePdf(m){
+  const P=srt(byM(pay,m)),E=srt(byM(exp,m)),o=opening(m),c=sum(P),pn=sPen(P),e=sum(E),g=groups(E);
+  const d=newPdf('Gouri Bhaban - Monthly Report','Month: '+monthName(m));if(!d)return;
+  let y=tbl(d,27,['Summary','Amount'],[['Opening balance (previous month)',R(o)],['Maintenance collected',R(c)],['Late penalty collected',R(pn)],['Total available',R(o+c+pn)],['Total expenses',R(e)],['Closing balance',R(o+c+pn-e)]],null,[79,70,229]);
+  y=tbl(d,y,['Date','Name','Flat','For month','Amount','Penalty'],P.map(x=>[x.date,x.name,x.flat||'',monthName(fm(x)),R(x.amount),pen(x)?R(pen(x)):'-']),['','','','Total',R(c),R(pn)],[21,128,61]);
+  y=tbl(d,y,['Date','Purpose','Note','Amount'],E.map(x=>[x.date,x.purpose,x.note||'',R(x.amount)]),['','','Total expenses',R(e)],[185,28,28]);
+  if(g.length)y=tbl(d,y,['Expenses by purpose','Total'],g.map(([n,v])=>[n,R(v)]),null,[80,80,80]);
+  const D=dueList(m);
+  if(m<=today().slice(0,7)&&D.length)tbl(d,y,['Name','Flat','Due (month) + penalty'],D.map(x=>[x.name,x.flat,dueText(m)]),null,[180,100,20]);
+  await savePdf(d,'Gouri_Bhaban_Report_'+m+'_');
+}
+async function fundPdf(){
+  const I=srt(fund.filter(x=>x.kind==='in')),O=srt(fund.filter(x=>x.kind==='out')),a=sum(I),b=sum(O);
+  const d=newPdf('Gouri Bhaban - Additional Emergency Fund','As of '+today());if(!d)return;
+  let y=tbl(d,27,['Date','Given by','Reason','Amount'],I.map(x=>[x.date,x.name,x.reason||'',R(x.amount)]),['','','Total received',R(a)],[21,128,61]);
+  y=tbl(d,y,['Date','Emergency / reason','Note','Amount'],O.map(x=>[x.date,x.reason,x.note||'',R(x.amount)]),['','','Total withdrawn',R(b)],[185,28,28]);
+  tbl(d,y,['Fund summary',''],[['Total received',R(a)],['Total withdrawn',R(b)],['Fund balance',R(a-b)]],null,[79,70,229]);
+  await savePdf(d,'Gouri_Bhaban_Emergency_Fund_');
+}
+const viewerOnly=()=>me&&(me.key==='secretary'||me.key==='addsec');
+function renderViewer(){
+  const m=st.sm,e=sum(byM(exp,m)),bal=closing(lastM()),s=$('#stats'),v=$('#view');
+  $('#tabs').replaceChildren();s.replaceChildren();s.style.gridTemplateColumns='1fr 1fr';
+  [['Balance',bal,bal<0?'bad':'ok'],['Expenses · '+monthName(m),e,'']].forEach(([t,x,k])=>{
+    const d=el('div','stat '+k);d.append(el('small','',t),el('b','',rs(x)));s.append(d)});
+  v.replaceChildren();
+  const c=el('div','card'),l=el('label','','Month'),i=el('input');i.type='month';i.value=m;
+  i.onchange=()=>{if(i.value){st.sm=i.value;renderViewer()}};l.append(i);c.append(l);
+  const b1=el('button','pri','Download monthly report (PDF)');b1.onclick=()=>makePdf(m);
+  const b2=el('button','pri','Download Emergency Fund PDF');b2.onclick=fundPdf;
+  v.append(c,el('p','mut','Full details are available in the PDF reports.'),b1,b2);
+}
+const redraw=()=>{if(viewerOnly())renderViewer();else{renderStats();renderList()}};
+const snap=(set,msg,more)=>[s=>{set(s.docs.map(x=>({id:x.id,...x.data()})));(more||redraw)()},()=>note(msg)];
+function renderNames(){const d=$('#fn');d.replaceChildren();
+  [...new Set(flats.map(x=>x.name))].sort().forEach(n=>{const o=el('option');o.value=n;o.label=flats.filter(x=>x.name===n).map(x=>x.flat).join(', ');d.append(o)})}
+const myName=()=>(staff[me.key]&&staff[me.key].name)||me.def;
+function renderWho(){
+  const w=$('#who');w.replaceChildren();w.append(el('b','','Welcome, '+myName()+' ('+me.title.replace(/ \((.*)\)$/,', $1')+')'));
+  const r=el('div');
+  if(isOwn){const m=el('button','sm','Manage');m.onclick=()=>{adm=true;renderGate()};r.append(m)}
+  const o=el('button','sm','Logout');o.onclick=()=>{adm=false;st.tab='pay';note('');signOut(auth)};
+  r.append(o);w.append(r);
+}
+function renderGate(){
+  const g=$('#gate');g.replaceChildren();$('#main').hidden=!me||adm;
+  if(adm)return renderAdmin(g);
+  if(me){renderWho();viewerOnly()?renderViewer():renderView();return}
+  const c=el('form','card');c.append(el('h3','','Login'));
+  const l1=el('label','','Designation'),s=el('select');
+  TITLES.forEach(([k,n])=>{const o=el('option','',n);o.value=k;s.append(o)});l1.append(s);
+  const l2=el('label','','Password'),p=el('input');p.type='password';p.required=true;p.autocomplete='current-password';l2.append(p);
+  const b=el('button','pri','Login');b.type='submit';c.append(l1,l2,b);
+  c.onsubmit=async e=>{e.preventDefault();note('');b.disabled=true;
+    try{await signInWithEmailAndPassword(auth,EMAIL[s.value],p.value)}
+    catch(x){note('Wrong password, or this user is not set up.');p.value=''}
+    b.disabled=false};
+  g.append(c);
+}
+function renderAdmin(g){
+  const bk=el('button','sm','← Back');bk.onclick=()=>{adm=false;note('');renderGate()};g.append(bk);
+  const u=el('div','card');u.style.marginTop='10px';u.append(el('h3','','Display names'));
+  u.append(el('small','','Passwords are changed in the Firebase console (Authentication > Users).'));
+  TITLES.forEach(([k,n,dn])=>{
+    const cur=staff[k],f=el('form');f.style.cssText='border-top:1px solid var(--bd);padding:10px 0;margin-top:8px';
+    const a=el('label','',n),i=el('input');i.value=(cur&&cur.name)||dn;a.append(i);
+    const sb=el('button','pri','Save');sb.type='submit';f.append(a,sb);
+    f.onsubmit=async e=>{e.preventDefault();note('');const nm=i.value.trim();if(!nm)return note('Enter a display name.');
+      try{await db.collection('staff').doc(k).set({name:nm});note('Saved.')}
+      catch(x){note('Could not save: '+(x.message||x.code||'error'))}};
+    u.append(f)});
+  const fc=el('form','card');fc.append(el('h3','','Flat owners ('+flats.length+')'));
+  const la=el('label','','Add owners, one per line: Flat no., Owner name'),ta=el('textarea');ta.rows=5;ta.placeholder='A-101, Mr. Ramesh Das';la.append(ta);
+  const ab=el('button','pri','Add to list');ab.type='submit';fc.append(la,ab);
+  fc.onsubmit=async e=>{e.preventDefault();ab.disabled=true;note('');let n=0;
+    try{for(const ln of ta.value.split('\n')){const m=ln.trim().match(/^([^,\t]+)[,\t]+(.+)$/);if(!m)continue;
+        const fl=m[1].trim(),nm=m[2].trim();if(flats.some(x=>x.flat===fl&&x.name===nm))continue;
+        await db.collection('flats').add({flat:fl,name:nm});n++}
+      note('Added '+n+' flat owner(s).')}
+    catch(x){note('Could not save: '+(x.message||x.code||'error'))}
+    ab.disabled=false};
+  [...flats].sort((x,y)=>String(x.flat).localeCompare(String(y.flat),undefined,{numeric:true})).forEach(x=>{
+    const r=el('div','row'),m=el('div');m.append(el('b','',x.name),el('small','','Flat '+x.flat));r.append(m);
+    const b=el('button','del','✕');
+    b.onclick=async()=>{if(b.dataset.s){try{await db.collection('flats').doc(x.id).delete()}catch(e){note('Could not delete')}}else{b.dataset.s=1;b.textContent='Sure?'}};
+    r.append(b);fc.append(r)});
+  g.append(u,fc);
+}
+function listen(){
+  const on=(c,...a)=>unsubs.push(db.collection(c).onSnapshot(...a));
+  on('staff',s=>{staff={};s.docs.forEach(d=>{staff[d.id]=d.data()});if(me){renderWho();if(adm)renderGate()}},()=>note('Could not load users'));
+  on('flats',...snap(a=>flats=a,'Could not load flat owners',()=>{renderNames();if(adm)renderGate()}));
+  on('payments',...snap(a=>pay=a,'Could not load collections'));
+  on('expenses',...snap(a=>exp=a,'Could not load expenses'));
+  on('fund',...snap(a=>fund=a,'Could not load the emergency fund'));
+  on('opening',...snap(a=>ob=a,'Could not load opening balances'));
+}
+setPersistence(auth,browserSessionPersistence).catch(()=>{}).then(()=>onAuthStateChanged(auth,u=>{
+  unsubs.forEach(f=>f());unsubs=[];
+  if(!u){me=null;canWrite=false;isOwn=false;renderGate();return}
+  const t=TITLES.find(t=>EMAIL[t[0]]===u.email);
+  if(!t){signOut(auth);return}
+  me={key:t[0],title:t[1],def:t[2]};isOwn=t[0]==='owner';canWrite=isOwn||t[0]==='cashier';
+  listen();renderGate();
+}));
+</script>
+</body>
+</html>
